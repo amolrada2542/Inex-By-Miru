@@ -161,7 +161,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}#sc{position:fixe
 <button id="fab" type="button" aria-label="เพิ่ม" onclick="fab()"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><div id="dlg"></div><div id="dialbg" hidden onclick="dial(false)"></div><div id="dial" hidden></div><div id="mod"></div>
 <script>
 /* Standalone build: no claude.ai runtime. Data stays in this browser; optional Google Sheets sync uses Google Sign-In (your own OAuth Client ID). */
-window.GOOGLE_CLIENT_ID=""; /* ใส่ OAuth Client ID ของคุณตรงนี้ เช่น "xxxx.apps.googleusercontent.com" — ผู้ใช้จะไม่ต้องกรอกเอง */
+window.GOOGLE_CLIENT_ID="379398476084-j8ln2ueht92j65eg6fk39ioscj9l1mjs.apps.googleusercontent.com","project_id"; /* ใส่ OAuth Client ID ของคุณตรงนี้ เช่น "xxxx.apps.googleusercontent.com" — ผู้ใช้จะไม่ต้องกรอกเอง */
 window.STANDALONE=typeof window.claude==="undefined";
 if(window.STANDALONE){window.claude={use:async function(n){if(n==="downloads")return{save:async function(o){const u=URL.createObjectURL(o.data),a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},1500)}};return null}}}
 </script>
