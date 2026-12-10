@@ -1,38 +1,87 @@
 <!doctype html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>นโยบายความเป็นส่วนตัว – Inex By Miru</title>
-<style>body{font:16px/1.7 -apple-system,"Segoe UI",Tahoma,sans-serif;max-width:720px;margin:0 auto;padding:24px 18px;color:#3d3656;background:#fbf6fb}h1{font-size:24px}h2{font-size:18px;margin-top:28px;color:#7b68dc}a{color:#7b68dc}.k{color:#8f88a8;font-size:14px}</style></head><body>
-<h1>นโยบายความเป็นส่วนตัว – Inex By Miru</h1>
-<p class="k">อัปเดตล่าสุด: 10 ธันวาคม 2569 (2026) · Last updated: 10 December 2026</p>
+<style>body{font:16px/1.75 -apple-system,"Segoe UI",Tahoma,sans-serif;max-width:720px;margin:0 auto;padding:28px 18px 48px;color:#3d3656;background:#fbf6fb}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:30px 0 6px;color:#7b68dc}a{color:#7b68dc}.k{color:#8f88a8;font-size:14px}table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0}td,th{border:1px solid #e3dcf3;padding:8px 10px;text-align:left;vertical-align:top}th{background:#f1ecfb}nav{margin:14px 0 0;font-size:14px}</style>
+</head><body>
+<p class="k"><a href="./">← Inex By Miru</a></p>
+<h1>นโยบายความเป็นส่วนตัว</h1>
+<p class="k">Inex By Miru · อัปเดตล่าสุด 10 ธันวาคม 2026 · <a href="#en">English version below</a></p>
 
-<h2>แอปนี้คืออะไร</h2>
-<p>Inex By Miru เป็นเว็บแอปบันทึกรายรับรายจ่าย ทริป และภาษี ทำงานในเบราว์เซอร์ของคุณ ไม่มีเซิร์ฟเวอร์ของผู้พัฒนาและไม่มีระบบสมาชิก</p>
+<h2>1. แอปนี้คืออะไร</h2>
+<p>Inex By Miru เป็นเว็บแอปฟรีสำหรับบันทึกรายรับรายจ่าย ดูสรุปบนแดชบอร์ด วางแผนทริปและหารค่าใช้จ่าย ประเมินภาษีเงินได้บุคคลธรรมดา และส่งออกข้อมูลเป็น Excel ทำงานในเบราว์เซอร์ของคุณ ไม่มีระบบสมาชิก ใช้งานได้โดยไม่ต้องล็อกอิน (การล็อกอิน Google เป็นทางเลือกสำหรับเชื่อมหรือสร้าง Google Sheet) และผู้พัฒนาไม่มีเซิร์ฟเวอร์เก็บข้อมูลผู้ใช้</p>
 
-<h2>ข้อมูลที่แอปเก็บ</h2>
-<p>ข้อมูลที่คุณกรอก (รายการรายรับรายจ่าย ทริป ค่าลดหย่อนภาษี) ถูกเก็บไว้ในเบราว์เซอร์ของคุณเอง (IndexedDB / localStorage) ผู้พัฒนาไม่สามารถเข้าถึงข้อมูลนี้ได้</p>
+<h2>2. ข้อมูลที่แอปเก็บและเก็บไว้ที่ไหน</h2>
+<table>
+<tr><th>ข้อมูล</th><th>ที่เก็บ</th></tr>
+<tr><td>รายการรายรับรายจ่าย ทริป ค่าลดหย่อนภาษี และรูปสลิปที่คุณเลือกอ่าน</td><td>เบราว์เซอร์ของคุณเอง (IndexedDB / localStorage) ผู้พัฒนาเข้าถึงไม่ได้</td></tr>
+<tr><td>ไฟล์สำรอง / ไฟล์ Excel ที่คุณกดส่งออก</td><td>ดาวน์โหลดลงอุปกรณ์ของคุณเอง</td></tr>
+<tr><td>Google Sheet ที่คุณเลือกเชื่อมหรือสร้าง (ไม่บังคับ)</td><td>Google Drive ของคุณเอง</td></tr>
+</table>
+<p>แอปไม่มีโฆษณา ไม่มีตัวติดตามพฤติกรรม และไม่ส่งข้อมูลของคุณไปยังเซิร์ฟเวอร์ของผู้พัฒนา</p>
 
-<h2>การเชื่อม Google Sheets (ไม่บังคับ)</h2>
-<p>หากคุณกดเชื่อม Google Sheet แอปจะขอสิทธิ์ผ่านการเข้าสู่ระบบด้วย Google ด้วยขอบเขตสิทธิ์ <code>drive.file</code> เท่านั้น ซึ่งอนุญาตให้แอปเห็นและแก้ไข <b>เฉพาะไฟล์ที่แอปสร้างขึ้นเอง</b> (ชีทชื่อ "Inex รายรับรายจ่าย") แอปไม่สามารถเปิดดูไฟล์อื่นใน Google Drive ของคุณได้</p>
+<h2>3. การเข้าสู่ระบบด้วย Google (ไม่บังคับ)</h2>
+<p>การเข้าสู่ระบบด้วย Google เกิดขึ้นเฉพาะเมื่อคุณกด "เชื่อม Google Sheet" หรือ "สร้าง Google Sheet ใหม่" เท่านั้น แอปขอสิทธิ์เพียงอย่างเดียวคือ <code>https://www.googleapis.com/auth/drive.file</code> ซึ่งให้แอปสร้างและแก้ไข <b>เฉพาะไฟล์ที่แอปสร้างขึ้นเอง</b> ไม่สามารถเปิดดูหรือแก้ไฟล์อื่นใน Google Drive ของคุณได้ และแอปไม่อ่านอีเมล รายชื่อติดต่อ หรือข้อมูลโปรไฟล์ของคุณ</p>
 <ul>
-<li>ข้อมูลถูกส่งตรงจากเบราว์เซอร์ของคุณไปยัง Google Sheets ของคุณเอง ไม่ผ่านเซิร์ฟเวอร์ของผู้พัฒนา</li>
-<li>โทเคนการเข้าสู่ระบบอยู่ในหน่วยความจำของหน้าเว็บชั่วคราวเท่านั้น</li>
-<li>คุณยกเลิกสิทธิ์ได้ทุกเมื่อที่ <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a></li>
+<li>เชื่อม Google Sheet: แอปสร้างชีทชื่อ "Inex รายรับรายจ่าย" ในไดรฟ์ของคุณ เพื่อสำรองและซิงก์รายการของคุณ</li>
+<li>สร้าง Google Sheet ใหม่: แอปอัปโหลดสำเนารายงาน Excel ของคุณเป็นไฟล์ Google Sheet ใหม่ในไดรฟ์ของคุณ</li>
+<li>ข้อมูลส่งตรงจากเบราว์เซอร์ของคุณไปยัง Google ไม่ผ่านเซิร์ฟเวอร์ใดของผู้พัฒนา</li>
+<li>โทเคนเข้าสู่ระบบอยู่ในหน่วยความจำของหน้าเว็บชั่วคราว ไม่ถูกบันทึกถาวร</li>
 </ul>
 
-<h2>การใช้และการแบ่งปันข้อมูล</h2>
-<p>ผู้พัฒนาไม่เก็บ ไม่ขาย ไม่แบ่งปัน และไม่วิเคราะห์ข้อมูลส่วนตัวของคุณ แอปไม่มีโฆษณาและไม่มีตัวติดตามพฤติกรรม การใช้ข้อมูลจาก Google API เป็นไปตาม <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a> รวมถึงข้อกำหนด Limited Use</p>
+<h2>4. การใช้และการแบ่งปันข้อมูล</h2>
+<p>ข้อมูลจาก Google ถูกใช้เพื่อให้ฟังก์ชันสำรอง ซิงก์ และสร้างชีทข้างต้นทำงานเท่านั้น เราไม่ขาย ไม่แบ่งปัน ไม่โอนให้บุคคลที่สาม ไม่ใช้เพื่อโฆษณา และไม่ใช้พัฒนาหรือฝึกโมเดล AI/ML ใดๆ ไม่มีบุคคลใดอ่านข้อมูลของคุณ การใช้ข้อมูลที่ได้รับจาก Google API เป็นไปตาม <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a> รวมถึงข้อกำหนด Limited Use</p>
 
-<h2>การลบข้อมูล</h2>
-<p>ล้างข้อมูลในเครื่องได้โดยล้างข้อมูลเว็บไซต์ของเบราว์เซอร์ และลบชีท "Inex รายรับรายจ่าย" ออกจาก Google Drive ของคุณเองได้ทุกเมื่อ</p>
+<h2>5. การควบคุมและการลบข้อมูล</h2>
+<ul>
+<li>ลบข้อมูลในเครื่อง: ใช้ปุ่ม "ลบข้อมูลทั้งหมดในเครื่องนี้" ในแอป หรือล้างข้อมูลเว็บไซต์ในเบราว์เซอร์</li>
+<li>ลบข้อมูลบน Google: ลบชีทที่แอปสร้างออกจาก Google Drive ของคุณได้ทุกเมื่อ</li>
+<li>ยกเลิกสิทธิ์: <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> เลือก Inex By Miru แล้วกดลบการเข้าถึง</li>
+</ul>
 
-<h2>ติดต่อ</h2>
+<h2>6. เด็กและการเปลี่ยนแปลงนโยบาย</h2>
+<p>แอปไม่ได้จัดทำสำหรับเด็กอายุต่ำกว่า 13 ปี หากนโยบายนี้เปลี่ยน เราจะอัปเดตวันที่ด้านบนในหน้านี้</p>
+
+<h2>7. ติดต่อ</h2>
 <p>amolrada2542@gmail.com</p>
 
-<hr>
-<h1>Privacy Policy – Inex By Miru</h1>
-<p>Inex By Miru is a browser-based app for tracking income, expenses, trips and taxes. It has no server or accounts of its own.</p>
-<p><b>Data:</b> everything you enter is stored only in your own browser. The developer cannot access it.</p>
-<p><b>Google Sheets (optional):</b> if you connect, the app requests only the <code>drive.file</code> scope, which lets it access only the spreadsheet it creates ("Inex รายรับรายจ่าย"), not your other Drive files. Data goes directly from your browser to your own Google Sheet. You can revoke access anytime at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
-<p><b>Sharing:</b> we do not collect, sell, share or analyze your personal data. Use of Google user data adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
-<p><b>Contact:</b> amolrada2542@gmail.com</p>
+<hr style="border:0;border-top:1px solid #e3dcf3;margin:36px 0 0">
+<h1 id="en" style="margin-top:28px">Privacy Policy</h1>
+<p class="k">Inex By Miru · Last updated 10 December 2026</p>
+
+<h2>What the app is</h2>
+<p>Inex By Miru is a free web app for tracking income and expenses, viewing dashboards, planning trips and splitting costs, estimating Thai personal income tax, and exporting to Excel. It runs in your browser. There are no app accounts and no sign-in is needed to use it (Google sign-in is optional, only to connect or create a Google Sheet), and the developer operates no server that stores user data.</p>
+
+<h2>Data we handle and where it lives</h2>
+<table>
+<tr><th>Data</th><th>Location</th></tr>
+<tr><td>Entries, trips, tax deductions and any slip images you choose to read</td><td>Your own browser (IndexedDB / localStorage). The developer cannot access it.</td></tr>
+<tr><td>Backup and Excel files you export</td><td>Downloaded to your own device</td></tr>
+<tr><td>A Google Sheet you choose to connect or create (optional)</td><td>Your own Google Drive</td></tr>
+</table>
+<p>No ads, no behavioral tracking, and no data is sent to any server run by the developer.</p>
+
+<h2>Sign in with Google (optional)</h2>
+<p>Google sign-in happens only when you press "Connect Google Sheet" or "Create a new Google Sheet". The app requests one scope, <code>https://www.googleapis.com/auth/drive.file</code>, which lets it create and edit <b>only files the app itself created</b>. It cannot see your other Drive files, and it does not read your email, contacts or profile.</p>
+<ul>
+<li>Connect: the app creates a spreadsheet named "Inex รายรับรายจ่าย" in your Drive to back up and sync your entries.</li>
+<li>Create new: the app uploads a copy of your Excel report as a new Google Sheet in your Drive.</li>
+<li>Data goes directly from your browser to Google, never through a developer server.</li>
+<li>The access token is held in page memory only and is not stored.</li>
+</ul>
+
+<h2>Use and sharing</h2>
+<p>Data obtained through Google APIs is used only to provide the backup, sync and sheet-creation features above. We do not sell, share or transfer it to third parties, use it for advertising, or use it to develop or train AI/ML models. No humans read your data. Our use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+<h2>Your controls</h2>
+<ul>
+<li>Delete local data with "Delete all data on this device" in the app, or clear the site's data in your browser.</li>
+<li>Delete the sheets the app created from your Google Drive at any time.</li>
+<li>Revoke access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+</ul>
+
+<h2>Children and changes</h2>
+<p>The app is not directed to children under 13. If this policy changes, the date above will be updated.</p>
+
+<h2>Contact</h2>
+<p>amolrada2542@gmail.com</p>
 </body></html>
