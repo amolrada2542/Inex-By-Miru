@@ -201,10 +201,10 @@ function parse(raw){
 window.__slipParse=parse;
 var SKIP=/ชำระเงิน|ชําระเงิน|payment|ยอดชำระ|ยอดยกมา|previous\s*balance|ยอดรวม|total|ขั้นต่ำ|minimum|วงเงิน|credit\s*limit|balance|ยอดคงเหลือ|ยอดใช้จ่ายรวม|statement|รอบบิล|ครบกำหนด|due\s*date|ส่วนลด\s*รวม/i;
 var DT="(\\d{1,2})[\\/.-](\\d{1,2})(?:[\\/.-](\\d{2,4}))?";
-function ymd(d,m,y,fy,fm){d=+d;m=+m;if(m<1||m>12||d<1||d>31)return"";if(y){y=+y;if(y<100)y=y+1957;else if(y>2400)y-=543}else{y=fy;if(fm&&m>fm)y=fy-1}
+function ymd(d,m,y,fy,fm){d=+d;m=+m;if(m<1||m>12||d<1||d>31)return"";if(y){y=+y;if(y<100){var cy=new Date().getFullYear(),c1=2000+y,c2=1957+y;y=Math.abs(c1-cy)<=Math.abs(c2-cy)?c1:c2}else if(y>2400)y-=543}else{y=fy;if(fm&&m>fm)y=fy-1}
  if(y<2000||y>2100)return"";return y+"-"+p2(m)+"-"+p2(d)}
 function parseStatement(raw){
- var text=nt(raw),lines=text.split(/\r?\n/).map(function(l){return l.replace(/\s+/g," ").trim()}).filter(Boolean);
+ var text=nt(raw),lines=text.split(/\r?\n/).map(function(l){return l.replace(/\s+/g," ").replace(/(^|\s)-\s+(?=\d)/g,"$1-").trim()}).filter(Boolean);
  var fy=new Date().getFullYear(),fm=0,ym=text.match(/(?:\b|\D)(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
  if(ym){var yy=+ym[3];if(yy>2400)yy-=543;if(yy>=2000&&yy<=2100){fy=yy;fm=+ym[2]}}
  var bank="",head=text.slice(0,1500);for(var i=0;i<BANKS.length;i++){if(new RegExp(BANKS[i][0],"i").test(head)){bank=BANKS[i][1];break}}
@@ -212,12 +212,12 @@ function parseStatement(raw){
  var items=[];
  lines.forEach(function(l){
   var mn=l.match(/^(\d{1,2})\s*([\u0e00-\u0e7f.]{2,12}|[A-Za-z]{3,9})\.?\s*(\d{2,4})?\s+(.+?)\s+(-?\d{1,3}(?:,\d{3})*\.\d{2})\s*(CR|DR|-)?$/i),mk=mn&&MON[mn[2].replace(/[.\s]/g,"").toLowerCase()];
-  if(mn&&mk){var yv=mn[3]?+mn[3]:0;if(yv&&yv<100)yv+=/[\u0e00-\u0e7f]/.test(mn[2])?1957:2000;if(yv>2400)yv-=543;var dt=ymd(mn[1],mk,yv||0,fy,fm),ds=mn[4].replace(/\s+/g," ").trim();
-   if(dt&&ds&&num(mn[5])>0&&!SKIP.test(ds)){var fg=(mn[6]||"").toUpperCase(),rf=fg==="CR"||fg==="-"||/^-/.test(mn[5])||/คืนเงิน|refund|cashback|เงินคืน|reversal/i.test(ds);items.push({date:dt,desc:ds,amount:num(mn[5]),kind:rf?"refund":/ค่าธรรมเนียม|fee|ดอกเบี้ย|interest|annual|ค่าบริการ/i.test(ds)?"fee":"purchase",category:null})}return}
+  if(mn&&mk){var yv=mn[3]?+mn[3]:0;if(yv>2400)yv-=543;var dt=ymd(mn[1],mk,yv||0,fy,fm),ds=mn[4].replace(/\s+/g," ").trim();
+   if(dt&&ds&&Math.abs(num(mn[5]))>0&&!SKIP.test(ds)){var fg=(mn[6]||"").toUpperCase(),rf=fg==="CR"||fg==="-"||/^-/.test(mn[5])||/คืนเงิน|refund|cashback|เงินคืน|reversal/i.test(ds);items.push({date:dt,desc:ds,amount:Math.abs(num(mn[5])),kind:rf?"refund":/ค่าธรรมเนียม|fee|ดอกเบี้ย|interest|annual|ค่าบริการ/i.test(ds)?"fee":"purchase",category:null})}return}
   var m=l.match(new RegExp("^"+DT+"\\s+(?:"+DT+"\\s+)?(.+?)\\s+(-?\\d{1,3}(?:,\\d{3})*\\.\\d{2})\\s*(CR|DR|-)?$","i"));
   if(!m)return;
   var date=ymd(m[1],m[2],m[3],fy,fm);if(!date)return;
-  var desc=m[7].replace(/\s+/g," ").trim(),amt=num(m[8]),flag=(m[9]||"").toUpperCase();
+  var desc=m[7].replace(/\s+/g," ").trim(),amt=Math.abs(num(m[8])),flag=(m[9]||"").toUpperCase();
   if(!desc||amt<=0||SKIP.test(desc))return;
   var refund=flag==="CR"||flag==="-"||/^-/.test(m[8])||/คืนเงิน|refund|cashback|เงินคืน|reversal|ยกเลิกรายการ/i.test(desc);
   var fee=/ค่าธรรมเนียม|fee|ดอกเบี้ย|interest|annual|ค่าบริการ/i.test(desc);
@@ -234,7 +234,7 @@ async function getWorker(){if(worker)return worker;await loadT();say(en()?"Loadi
 var sample=async function(){throw{code:"unsupported"}};
 sample.json=async function(prompt,opts){var imgs=(opts&&opts.images)||[],isStmt=/ใบแจ้งยอด/.test(prompt||"");
  var w=await getWorker();
- if(isStmt){var txt="";if(imgs.length){for(var i=0;i<imgs.length;i++){say((en()?"Reading page ":"กำลังอ่านหน้า ")+(i+1)+"/"+imgs.length+" …");var pi=await prep(imgs[i]);txt+=(await w.recognize(pi)).data.text+"\n"}}else{txt=String(prompt||"");txt=txt.slice(txt.lastIndexOf("\n\n")+2)}
+ if(isStmt){var txt="";if(imgs.length){for(var i=0;i<imgs.length;i++){say((en()?"Reading page ":"กำลังอ่านหน้า ")+(i+1)+"/"+imgs.length+" …");var pi=await prep(imgs[i]);txt+=(await w.recognize(pi)).data.text+"\n"}}else{txt=String(prompt||"");var mk2="ยอดขั้นต่ำ",ix=txt.indexOf(mk2);txt=ix>=0?txt.slice(ix+mk2.length):txt}
   return parseStatement(txt)}
  var f=imgs[0];if(!f)throw{code:"no_image"};if(!/^image\//.test(f.type||""))throw{code:"unsupported_file"};
  var img=await prep(f),r=await w.recognize(img);return parse(r.data.text||"")};
@@ -447,7 +447,7 @@ try{sample=sample||await claude.use("sample");if(!sample){o.textContent="อ่�
 o.textContent="กำลังเปิดไฟล์…";const V="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";if(!window.pdfjsLib){await ld(V+"pdf.min.js");pdfjsLib.GlobalWorkerOptions.workerSrc=V+"pdf.worker.min.js"}
 const lt=pdfjsLib.getDocument({data:await file.arrayBuffer()});lt.onPassword=(cb,why)=>{askText(why===2?"รหัสผ่านไม่ถูกต้อง ลองใหม่อีกครั้ง":"ไฟล์นี้มีรหัสผ่าน (มักเป็นเลขบัตรประชาชนหรือวันเกิด) ใส่รหัส","",v=>cb(v),()=>{try{lt.destroy()}catch(e){}})};
 const doc=await lt.promise,n=Math.min(doc.numPages,12);let txt="";
-for(let p=1;p<=n;p++){const t=await(await doc.getPage(p)).getTextContent();let y=null;t.items.forEach(i=>{const yy=Math.round(i.transform[5]);txt+=(y!==null&&yy!==y?"\n":" ")+i.str;y=yy});txt+="\n--- หน้า "+p+"\n"}
+for(let p=1;p<=n;p++){const t=await(await doc.getPage(p)).getTextContent();let y=null;t.items.forEach(i=>{const yy=i.transform[5];if(!i.str.trim())return;txt+=(y!==null&&Math.abs(yy-y)>3?"\n":" ")+i.str;y=yy});txt+="\n--- หน้า "+p+"\n"}
 const im=[];if(txt.replace(/[\s\-หน้า\d]/g,"").length<80){const cv=document.createElement("canvas");for(let p=1;p<=Math.min(n,4);p++){const pg=await doc.getPage(p),vp=pg.getViewport({scale:1.5});cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;im.push(await new Promise(r=>cv.toBlob(r,"image/jpeg",.8)))}}
 o.textContent="กำลังอ่านรายการในใบแจ้งยอด…";
 const r=await sample.json("นี่คือ"+(im.length?"รูปหน้า":"ข้อความจาก")+"ใบแจ้งยอด/สรุปรายการบัตรเครดิต ดึงเฉพาะรายการใช้จ่าย ค่าธรรมเนียม ดอกเบี้ย และรายการคืนเงิน ตอบเป็น JSON อย่างเดียว: {\"bank\":\"ธนาคารหรือบริษัทผู้ออกบัตร (ชื่อสั้น)\",\"card\":\"เลขท้าย 4 หลัก หรือ null\",\"items\":[{\"date\":\"YYYY-MM-DD (แปลง พ.ศ. เป็น ค.ศ. ถ้าไม่มีปีให้ใช้ปีของรอบบิล)\",\"desc\":\"ชื่อร้าน/รายการ\",\"amount\":ตัวเลขบวก,\"kind\":\"purchase หรือ fee หรือ refund\",\"category\":\"เลือก 1 จาก: "+EXP.join(", ")+"\"}]} ห้ามใส่รายการ ชำระเงิน/payment received ยอดรวม ยอดยกมา ยอดขั้นต่ำ"+(im.length?"":"\n\n"+txt.slice(0,60000)),im.length?{images:im,modelTier:"default"}:{modelTier:"default"});
