@@ -18,6 +18,7 @@
 <tr><td>Google Sheet ที่คุณเลือกเชื่อมหรือสร้าง (ไม่บังคับ)</td><td>Google Drive ของคุณเอง</td></tr>
 </table>
 <p>แอปไม่มีโฆษณา ไม่มีตัวติดตามพฤติกรรม และไม่ส่งข้อมูลของคุณไปยังเซิร์ฟเวอร์ของผู้พัฒนา</p>
+<p>การอ่านสลิปและไฟล์ PDF ใบแจ้งยอดบัตรเครดิต (รวมถึงไฟล์ที่ล็อกรหัส) ทำในเบราว์เซอร์ของคุณ รูปและไฟล์ไม่ถูกอัปโหลดไปที่ใด รหัสผ่าน PDF ใช้เปิดไฟล์ในเครื่องเท่านั้นและไม่ถูกบันทึก เมื่อใช้ครั้งแรก เบราว์เซอร์จะดาวน์โหลดไลบรารีอ่านข้อความและข้อมูลภาษาไทยจาก CDN สาธารณะ (jsDelivr) ซึ่งเป็นการดาวน์โหลดไฟล์เข้ามาเท่านั้น ไม่มีข้อมูลของคุณถูกส่งออก</p>
 
 <h2>3. การเข้าสู่ระบบด้วย Google (ไม่บังคับ)</h2>
 <p>การเข้าสู่ระบบด้วย Google เกิดขึ้นเฉพาะเมื่อคุณกด "เชื่อม Google Sheet" หรือ "สร้าง Google Sheet ใหม่" เท่านั้น แอปขอสิทธิ์เพียงอย่างเดียวคือ <code>https://www.googleapis.com/auth/drive.file</code> ซึ่งให้แอปสร้างและแก้ไข <b>เฉพาะไฟล์ที่แอปสร้างขึ้นเอง</b> ไม่สามารถเปิดดูหรือแก้ไฟล์อื่นใน Google Drive ของคุณได้ และแอปไม่อ่านอีเมล รายชื่อติดต่อ หรือข้อมูลโปรไฟล์ของคุณ</p>
@@ -59,6 +60,7 @@
 <tr><td>A Google Sheet you choose to connect or create (optional)</td><td>Your own Google Drive</td></tr>
 </table>
 <p>No ads, no behavioral tracking, and no data is sent to any server run by the developer.</p>
+<p>Slip and credit-card statement PDF reading (including password-protected files) runs in your own browser; images and files are never uploaded, and a PDF password is used only to open the file locally and is never stored. On first use the browser downloads the text-recognition library and Thai language data from a public CDN (jsDelivr). This only downloads files to you; none of your data is sent out.</p>
 
 <h2>Sign in with Google (optional)</h2>
 <p>Google sign-in happens only when you press "Connect Google Sheet" or "Create a new Google Sheet". The app requests one scope, <code>https://www.googleapis.com/auth/drive.file</code>, which lets it create and edit <b>only files the app itself created</b>. It cannot see your other Drive files, and it does not read your email, contacts or profile.</p>
