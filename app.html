@@ -289,36 +289,8 @@ function en(){return typeof lang!=="undefined"&&lang==="en"}
 function loadT(){return window.Tesseract?Promise.resolve():new Promise(function(res,rej){var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=res;s.onerror=function(){rej({code:"ocr_unavailable"})};document.head.appendChild(s)})}
 async function prep(file){var bmp=await createImageBitmap(file),mx=2000,mn=1000,w=bmp.width,h=bmp.height,sc=1;if(Math.max(w,h)>mx)sc=mx/Math.max(w,h);else if(w<mn)sc=mn/w;var c=document.createElement("canvas");c.width=Math.round(w*sc);c.height=Math.round(h*sc);var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);return new Promise(function(r){c.toBlob(r,"image/png")})}
 async function getWorker(){if(worker)return worker;await loadT();say(en()?"Loading the Thai reader (first time only, may take a minute)…":"กำลังโหลดตัวอ่านภาษาไทย (ครั้งแรกเท่านั้น อาจใช้เวลาสักครู่)…");worker=await Tesseract.createWorker(["tha","eng"],1,{logger:function(m){if(m&&/loading/.test(m.status||"")&&typeof m.progress==="number")say((en()?"Loading the Thai reader… ":"กำลังโหลดตัวอ่านภาษาไทย… ")+Math.round(m.progress*100)+"%")}});return worker}
-
-function akey(){try{return localStorage.getItem("et-akey")||""}catch(e){return""}}
-function gkey(){try{return localStorage.getItem("et-gkey")||""}catch(e){return""}}
-async function toB64(f){var bmp=await createImageBitmap(f),mx=1600,sc=Math.min(1,mx/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return c.toDataURL("image/jpeg",0.85).split(",")[1]}
-async function viaClaude(prompt,imgs,key){var content=[];for(var i=0;i<imgs.length;i++){content.push({type:"image",source:{type:"base64",media_type:"image/jpeg",data:await toB64(imgs[i])}})}content.push({type:"text",text:prompt});
- var r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"x-api-key":key,"anthropic-version":"2023-06-01","content-type":"application/json","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-haiku-5-5",max_tokens:2000,messages:[{role:"user",content:content}]})});
- var j=await r.json().catch(function(){return{}});
- if(r.status===401||r.status===403)throw{code:"bad_key",message:"API key ใช้ไม่ได้"};
- if(!r.ok)throw{code:"api_error",message:(j.error&&j.error.message)||("HTTP "+r.status)};
- var tx=(j.content||[]).map(function(b){return b.text||""}).join(""),m=tx.match(/\{[\s\S]*\}/);if(!m)throw{code:"api_error",message:"อ่านคำตอบไม่ได้"};
- try{return JSON.parse(m[0])}catch(e){throw{code:"api_error",message:"อ่านคำตอบไม่ได้"}}}
-
-async function viaGemini(prompt,imgs,key){var parts=[];for(var i=0;i<imgs.length;i++){parts.push({inlineData:{mimeType:"image/jpeg",data:await toB64(imgs[i])}})}parts.push({text:prompt});
- var models=["gemini-flash-latest","gemini-3.1-flash-lite","gemini-2.5-flash"],last=null;
- for(var k=0;k<models.length;k++){
-  var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+models[k]+":generateContent",{method:"POST",headers:{"x-goog-api-key":key,"content-type":"application/json"},body:JSON.stringify({contents:[{parts:parts}],generationConfig:{temperature:0,responseMimeType:"application/json"}})});
-  var j=await r.json().catch(function(){return{}}),em=(j.error&&j.error.message)||("HTTP "+r.status);
-  if(r.status===404){last=em;continue}
-  if(r.status===403||(r.status===400&&/API key|API_KEY/i.test(em)))throw{code:"bad_key",message:"Gemini key ใช้ไม่ได้"};
-  if(r.status===429)throw{code:"api_error",message:"โควตาฟรีของ Gemini ช่วงนี้เต็ม ลองใหม่อีกครั้งในอีกสักครู่"};
-  if(!r.ok)throw{code:"api_error",message:em};
-  var tx=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(function(p){return p.text||""}).join(""),m=tx.match(/\{[\s\S]*\}/);
-  if(!m)throw{code:"api_error",message:"อ่านคำตอบไม่ได้"};
-  try{return JSON.parse(m[0])}catch(e){throw{code:"api_error",message:"อ่านคำตอบไม่ได้"}}}
- throw{code:"api_error",message:last||"ไม่พบโมเดล"}}
-window.slipKeyBox=function(){var k=akey(),g=gkey(),on=!!(k||g);return'<details style="margin:8px 0 0"><summary class="k" style="cursor:pointer">'+(on?"✓ ใช้ AI อ่านสลิป ("+(g?"Gemini ฟรี":"Claude")+")":"อ่านสลิปแม่นขึ้น: ใส่ API key (Gemini ฟรี หรือ Claude)")+'</summary><div class="k" style="line-height:1.7;margin:6px 0"><b>Gemini (ฟรี)</b> สร้าง key ที่ aistudio.google.com/apikey (ขึ้นต้นด้วย AIza) มีโควตาฟรีต่อวัน<br><b>Claude (เสียเงินตามใช้ ราว 0.1–0.3 บาทต่อรูป)</b> สร้างที่ console.anthropic.com (ขึ้นต้นด้วย sk-ant-)<br>แอพจะส่งรูปสลิปไปให้ AI อ่านโดยตรง key เก็บในเครื่องนี้เท่านั้น ถ้าไม่ใส่จะใช้ตัวอ่านในเครื่อง (แม่นน้อยกว่า) หมายเหตุ: ฟรีของ Gemini Google อาจนำข้อมูลไปปรับปรุงผลิตภัณฑ์</div><input id="sy_ak" type="password" autocomplete="off" placeholder="AIza… หรือ sk-ant-…" value="'+(on?"••••••••••••":"")+'" style="width:100%;margin-bottom:8px"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b" type="button" onclick="slipKeySave()">บันทึก key</button>'+(on?'<button class="b s" type="button" onclick="slipKeySave(1)">ลบ key</button>':"")+'</div><div id="sy_ako" class="k" style="margin-top:6px"></div></details>'};
-window.slipKeySave=function(del){var el=document.getElementById("sy_ak"),o=document.getElementById("sy_ako");try{if(del){localStorage.removeItem("et-akey");localStorage.removeItem("et-gkey")}else{var v=(el&&el.value||"").trim();if(!v||/^•+$/.test(v)){if(o)o.textContent="วาง API key ก่อน";return}if(/^sk-ant-/.test(v)){localStorage.setItem("et-akey",v);localStorage.removeItem("et-gkey")}else if(/^AIza/.test(v)){localStorage.setItem("et-gkey",v);localStorage.removeItem("et-akey")}else{if(o)o.textContent="key ต้องขึ้นต้นด้วย AIza (Gemini) หรือ sk-ant- (Claude)";return}}}catch(e){if(o)o.textContent="บันทึกไม่ได้ในเบราว์เซอร์นี้";return}if(typeof render==="function")render()};
 var sample=async function(){throw{code:"unsupported"}};
 sample.json=async function(prompt,opts){var imgs=(opts&&opts.images)||[],isStmt=/ใบแจ้งยอด/.test(prompt||"");
- var ak=akey(),gk=gkey();if((ak||gk)&&imgs.length){try{say(en()?"Reading with AI…":"กำลังให้ AI อ่าน…");return ak?await viaClaude(prompt,imgs,ak):await viaGemini(prompt,imgs,gk)}catch(e){if(e&&(e.code==="bad_key"||e.code==="api_error"))throw e}}
  var w=await getWorker();
  if(isStmt){var txt="";if(imgs.length){for(var i=0;i<imgs.length;i++){say((en()?"Reading page ":"กำลังอ่านหน้า ")+(i+1)+"/"+imgs.length+" …");var pi=await prep(imgs[i]);txt+=(await w.recognize(pi)).data.text+"\n"}}else{txt=String(prompt||"");var mk2="ยอดขั้นต่ำ",ix=txt.indexOf(mk2);txt=ix>=0?txt.slice(ix+mk2.length):txt}
   return parseStatement(txt)}
@@ -583,7 +555,7 @@ function blank(){return{type:"รายจ่าย",date:today(),time:"",cat:"E
 function opt(a,v){return a.map(x=>'<option value="'+E(x)+'"'+(x===v?" selected":"")+">"+E(x)+"</option>").join("")}
 function addv(){const f=form||(form=blank()),inc=f.type==="รายรับ";
 return'<div class="card">'+(f.id?'<div class="seg"><button class="b s '+(inc?"":"on")+'" onclick="stype(\'รายจ่าย\')">รายจ่าย</button><button class="b s '+(inc?"on":"")+'" onclick="stype(\'รายรับ\')">รายรับ</button></div>':'')+
-'<p style="margin:12px 0 4px"><label>สแกนสลิป/ใบเสร็จ (รูปภาพ)</label><input type="file" id="slip" accept="image/*" multiple><span class="k">เลือกได้หลายรูปพร้อมกัน</span></p>'+(typeof slipKeyBox==="function"?slipKeyBox():"")+'<div id="sl" class="k"></div><div id="sbv">'+sbv()+'</div><p style="margin:14px 0 4px"><label>สแกนใบแจ้งยอดบัตรเครดิต (PDF)</label><input type="file" id="pdf" accept="application/pdf"></p><div id="sl2" class="k">'+pv()+'</div></div>'+
+'<p style="margin:12px 0 4px"><label>สแกนสลิป/ใบเสร็จ (รูปภาพ)</label><input type="file" id="slip" accept="image/*" multiple><span class="k">เลือกได้หลายรูปพร้อมกัน</span></p><div id="sl" class="k"></div><div id="sbv">'+sbv()+'</div><p style="margin:14px 0 4px"><label>สแกนใบแจ้งยอดบัตรเครดิต (PDF)</label><input type="file" id="pdf" accept="application/pdf"></p><div id="sl2" class="k">'+pv()+'</div></div>'+
 (sb?"":'<div class="card g"><div class="g g2 keep"><div><label>วันที่</label><input type="date" id="f_date" value="'+E(f.date)+'"></div><div><label>เวลา</label><input type="time" id="f_time" value="'+E(f.time)+'"></div></div>'+
 '<div><label>จำนวนเงิน (บาท)</label><input id="f_amt" inputmode="decimal" placeholder="0.00" value="'+E(f.amt)+'"></div>'+
 '<div><label>หมวดหมู่</label><select id="f_cat">'+opt(inc?INC:EXP,f.cat)+"</select></div>"+
@@ -607,7 +579,7 @@ for(let i=0;i<n;i++){sp("กำลังอ่านสลิป "+(i+1)+"/"+n+"
 try{const r=await sample.json(P,{images:[f],modelTier:"quick"});const ty=r.direction==="รายรับ"?"รายรับ":"รายจ่าย",L=ty==="รายรับ"?INC:EXP,a=num(r.amount),pt=(ty==="รายรับ"?r.from:r.to)||"";
 const it={name:f.name,type:ty,date:/^\d{4}-\d{2}-\d{2}$/.test(r.date||"")?r.date:today(),time:r.time||"",amt:a>0?a:0,party:pt,bank:bk(r.bank)||"",ref:r.ref||"",memo:r.memo||"",cat:L.includes(r.category)?r.category:(L.includes("อื่นๆ")?"อื่นๆ":L[0])};
 it.skip=(r.cardBill===true||(ty==="รายจ่าย"&&KW.test(pt+" "+it.memo)))?SK1:"";it.tax=ty==="รายรับ"?(DEF[it.cat]||""):"";sb.push(it)}
-catch(e){sb.push({name:f.name,err:((e&&e.code)||(e&&e.name)||"error")+(e&&e.message&&window.STANDALONE?": "+e.message:"")});if(e&&e.code==="not_granted")break}}
+catch(e){sb.push({name:f.name,err:(e&&e.code)||(e&&e.name)||"error"});if(e&&e.code==="not_granted")break}}
 const seen=new Set(rows.map(x=>x.date+"|"+x.amt+"|"+x.type));sb.forEach(x=>{if(x.err)return;const k=x.date+"|"+x.amt+"|"+x.type;x.dup=seen.has(k);seen.add(k);x.on=x.amt>0&&!x.dup&&!x.skip});
 render()}
 function sbv(){if(!sb)return"";const ok=sb.filter(x=>!x.err).length;
@@ -645,7 +617,7 @@ const list=t==="รายรับ"?INC:EXP;
 Object.assign(form,{date:/^\d{4}-\d{2}-\d{2}$/.test(r.date||"")?r.date:form.date,time:r.time||form.time,amt:r.amount!=null?String(r.amount):form.amt,party:(t==="รายรับ"?r.from:r.to)||form.party,acct:"โอนเงิน/พร้อมเพย์",bank:bk(r.bank)||form.bank,ref:r.ref||form.ref,memo:r.memo||form.memo,cat:list.includes(r.category)?r.category:form.cat,src:"สลิป",skip:r.cardBill===true?SK1:form.skip});
 if(t==="รายรับ")form.tax=DEF[form.cat]||"";
 render();$("sl").textContent="เติมจากสลิปแล้ว ตรวจก่อนบันทึก"}
-catch(e){o.textContent=e&&e.code==="not_granted"?"อ่านสลิปไม่ได้ — กรอกเองได้เลย":"อ่านสลิปไม่สำเร็จ ("+((e&&e.code)||"error")+(e&&e.message&&window.STANDALONE?": "+e.message:"")+") — กรอกเองได้เลย"}}
+catch(e){o.textContent=e&&e.code==="not_granted"?"อ่านสลิปไม่ได้ — กรอกเองได้เลย":"อ่านสลิปไม่สำเร็จ ("+((e&&e.code)||"error")+") — กรอกเองได้เลย"}}
 async function save(){rd();const a=num(form.amt);if(!(a>0)){alertx("กรุณาใส่จำนวนเงินมากกว่า 0");return}
 const o=Object.assign({},form,{amt:a,wht:num(form.wht)||0,id:form.id||Date.now().toString(36),ts:new Date().toISOString().slice(0,16).replace("T"," ")});if(o.type==="รายจ่าย"){o.tax="";o.wht=0;o.from="";if(o.lendOn&&(o.lrows||[]).some(r=>r.n||num(r.a))){const lc=lendCalc(a,o.lrows);if(lc.err){alertx(lc.err);return}o.lent=lc.str}else o.lent=""}else{o.lent="";o.from=o.refOn?String(o.from||"").trim():"";if(o.from)o.tax=""}if(!o.skip&&o.type==="รายจ่าย"&&KW.test((o.party||"")+" "+(o.memo||"")))o.skip=SK1;
 $("sv").disabled=true;try{const r=await saveRow(o);o.r=r;const i=rows.findIndex(x=>x.id===o.id);if(i>=0)rows[i]=o;else rows.push(o);mon=o.date.slice(0,7);form=blank();setSt("");tab="dash";render();sc0();setTimeout(()=>instAsk(o),350)}catch(e){setSt(msg(e),1);$("sv").disabled=false}}
@@ -1482,7 +1454,7 @@ return b.blob()}
 return{build,Book}})();
 function exportUI(){_pgm=true;const n=rows.length;modal("<h2>"+t("ส่งออกข้อมูล","Export data")+"</h2>"+
 '<div class="k" style="line-height:1.7;margin-bottom:14px">'+t("ได้ไฟล์ที่จัดหน้าสวยพร้อมอ่าน มีชีตอ่านก่อน สรุป รายการทั้งหมด ภาษี ยอดค้างรับ และทริป ("+n+" รายการ)","A tidy, ready-to-read workbook: read-me, summary, all entries, tax, receivables and trips ("+n+" entries).")+"</div>"+
-'<div style="display:flex;flex-direction:column;gap:10px"><button class="b" onclick="xlsExport()">'+t("ดาวน์โหลดเป็น Excel (.xlsx)","Download as Excel (.xlsx)")+'</button>'+(window.STANDALONE?'<button class="b s" onclick="xlsToSheet()">'+t("สร้าง Google Sheet ใหม่","Create a new Google Sheet")+'</button>':'<a class="b s" target="_blank" rel="noopener" href="https://sheets.new" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box;padding:12px 18px;border-radius:99px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:500">'+t("สร้าง Google Sheet ใหม่ ↗","Create a new Google Sheet ↗")+'</a><div class="k" style="line-height:1.7">'+t("กดแล้วจะเปิดชีทว่างใบใหม่ในแท็บใหม่ จากนั้นคัดลอกลิงก์ชีทมาวางในช่องด้านล่าง แล้วกด เชื่อม Google Sheet ระบบจะอัปโหลดข้อมูลทั้งหมดขึ้นชีทให้","Opens a blank sheet in a new tab. Copy its link into the box below and press Connect — all your data will be uploaded to it.")+"</div>")+'</div><div id="ex_o" class="k" style="margin-top:12px;line-height:1.7"></div><div style="margin-top:14px">'+syBox()+'</div>'+
+'<div style="display:flex;flex-direction:column;gap:10px"><button class="b" onclick="xlsExport()">'+t("ดาวน์โหลดเป็น Excel (.xlsx)","Download as Excel (.xlsx)")+'</button><button class="b s" onclick="xlsToSheet()">'+t("สร้าง Google Sheet ใหม่","Create a new Google Sheet")+'</button></div><div id="ex_o" class="k" style="margin-top:12px;line-height:1.7"></div><div style="margin-top:14px">'+syBox()+'</div>'+
 '<div style="margin-top:16px;text-align:center"><a href="#" class="k" style="text-decoration:underline" onclick="event.preventDefault();bakUI()">'+t("สำรอง/กู้คืนข้อมูล","Backup / restore")+"</a></div>")}
 async function xlsToSheet(){const o=$("ex_o"),say=m=>{if(o)o.innerHTML=m};
 if(!(window.STANDALONE&&typeof gLogin==="function")){await xlsExport();say(t("ดาวน์โหลดไฟล์ Excel แล้ว — ลากไฟล์ไปวางใน Google Drive แล้วเปิดด้วย Google Sheets","Excel file downloaded — drag it into Google Drive and open with Google Sheets"));return}
