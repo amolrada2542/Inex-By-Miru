@@ -19,6 +19,7 @@ FUNDS_FILE = os.environ.get("FUNDS_FILE", "funds.txt")
 NAV_DIR = os.environ.get("NAV_DIR", "nav")
 DIV_PATH = os.environ.get("DIV_PATH", "/v2/fund/daily-info/dividend-history")
 MAX_PAGES = 600
+NAV_DAYS = int(os.environ.get("NAV_DAYS") or 190)  # กราฟย้อนหลังประมาณ 6 เดือน
 OUT = os.environ.get("OUT", "fund-data.json")
 
 
@@ -49,6 +50,7 @@ def pages(path, params):
     n = 0
     while n < MAX_PAGES:
         q = dict(params)
+        q.setdefault("page_size", 100)
         if cur:
             q[cp] = cur
         j = get(BASE + path + ("?" + urllib.parse.urlencode(q) if q else ""))
@@ -101,7 +103,7 @@ def main():
         day = (today - timedelta(days=d)).isoformat()
         got, pids = {}, {}
         try:
-            for items in pages(NAV_PATH, {"nav_date_start": day, "nav_date_end": day}):
+            for items in pages(NAV_PATH, {"start_nav_date": day, "end_nav_date": day}):
                 for x in items:
                     k = str(x.get("fund_class_name") or "").strip().upper()
                     v = x.get("last_val")
@@ -208,9 +210,9 @@ def main():
         if row:
             info[k] = row
         # NAV ย้อนหลัง 3 ปี
-        since3 = (today - timedelta(days=365 * 3 + 5)).isoformat()
+        since3 = (today - timedelta(days=NAV_DAYS)).isoformat()
         pts = {}
-        for x in safe(NAV_PATH, {"proj_id": pid, "nav_date_start": since3, "nav_date_end": today.isoformat()}):
+        for x in safe(NAV_PATH, {"proj_id": pid, "start_nav_date": since3, "end_nav_date": today.isoformat()}):
             if str(x.get("fund_class_name") or "").strip().upper() != k:
                 continue
             v, d = x.get("last_val"), str(x.get("nav_date") or "")[:10]
