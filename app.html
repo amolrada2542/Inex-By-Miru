@@ -2094,6 +2094,15 @@ if(got.size>=want.size||!j.next_cursor||!it.length)break;cur=j.next_cursor}}
 let ok=0;const bad=[];for(const [k,h] of want){const g=got.get(k);if(g){await holdWrite(Object.assign({},h,{price:g.p,pat:nowS()}));ok++}else bad.push(k)}
 await loadHold();let ex="";try{ex=await secDiv()}catch(e){ex=" · "+t("ดึงปันผลไม่สำเร็จ: ","dividends failed: ")+((e&&e.message)||"")}say(t("อัปเดต NAV กองทุนแล้ว "+ok+" รายการ","Updated "+ok+" fund NAVs")+(bad.length?t(" · ไม่พบ: "," · not found: ")+bad.join(", ")+t(" (กรอก NAV เองได้)"," (enter manually)"):"")+ex);render()}
 catch(e){say(e&&e.name==="TypeError"?t("เบราว์เซอร์เรียก API ของ ก.ล.ต. โดยตรงไม่ได้ (CORS/เครือข่าย) กรอก NAV เองได้","The browser cannot call the SEC API directly (CORS/network). Enter NAV manually"):t("ดึง NAV ไม่สำเร็จ ","Could not fetch NAV ")+((e&&e.message)||""));const b2=$("sec_b");if(b2)b2.disabled=false}}
+let _invT=0,_invBz=false;
+async function invAuto(force){if(_invBz||!SY.sid||tab!=="inv"||document.hidden)return;if(!force&&Date.now()-_invT<3e5)return;const L=hld.filter(h=>h.type!=="fund"&&h.sym);if(!L.length)return;_invBz=true;
+try{const n=L.length+1,r=await remote("get_values",{range:"Prices!A1:B"+n}),v=(r&&r.values)||[];
+if(!(v[0]&&String(v[0][0])==="USDTHB")||!L.every((h,i)=>v[i+1]&&String(v[i+1][0]).trim().toUpperCase()===hTk(h))){_invBz=false;_invT=Date.now();await invFetch();return}
+const fx=num((v[0]||[])[1]);if(fx>0)fxSet(fx);let ch=0;for(let i=0;i<L.length;i++){const p=num((v[i+1]||[])[1]);if(p>0&&p!==num(L[i].price)){await holdWrite(Object.assign({},L[i],{price:p,pat:nowS()}));ch++}}
+if(ch){await loadHold();if(!document.querySelector(".mod"))render()}
+const d=new Date(),m=t("อัปเดตอัตโนมัติ ","Auto-updated ")+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");_invMsg=m;const e=$("inv_o");if(e)e.textContent=m}
+catch(e){}finally{_invBz=false;_invT=Date.now()}}
+try{setInterval(()=>invAuto(),2e4);document.addEventListener("visibilitychange",()=>{if(!document.hidden)invAuto()})}catch(e){}
 async function invFetch(){const say=m=>{_invMsg=m;const e=$("inv_o");if(e)e.textContent=m};
 if(!SY.sid){say(t("เชื่อม Google Sheet ก่อนจึงดึงราคาได้ หรือกรอกราคาเอง","Connect Google Sheets to fetch prices, or enter them yourself"));return}
 const L=hld.filter(h=>h.type!=="fund"&&h.sym);if(!L.length&&!hld.some(h=>h.ccy==="USD")){say(t("ยังไม่มีหุ้นให้ดึงราคา กองทุนกรอก NAV เองในรายละเอียด","No stocks to fetch. Enter fund NAV in each holding"));return}
