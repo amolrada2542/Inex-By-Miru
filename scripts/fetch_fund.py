@@ -19,6 +19,7 @@ FUNDS_FILE = os.environ.get("FUNDS_FILE", "funds.txt")
 NAV_DIR = os.environ.get("NAV_DIR", "nav")
 DIV_PATH = os.environ.get("DIV_PATH", "/v2/fund/daily-info/dividend-history")
 MAX_PAGES = 600
+NAV_SNAP_DAYS = int(os.environ.get("NAV_SNAP_DAYS") or 4)  # จำนวนวันทำการที่นำมารวม
 NAV_DAYS = int(os.environ.get("NAV_DAYS") or 190)  # กราฟย้อนหลังประมาณ 6 เดือน
 OUT = os.environ.get("OUT", "fund-data.json")
 
@@ -98,27 +99,34 @@ def main():
     if not KEY:
         sys.exit("ไม่พบ SEC_KEY")
     today = datetime.now(timezone(timedelta(hours=7))).date()
-    nav, nav_date, pid_of = {}, "", {}
-    for d in range(0, 8):
+    nav, navd, nav_date, pid_of = {}, {}, "", {}
+    have = 0
+    # รวม NAV หลายวัน: กองทุนต่างประเทศประกาศช้ากว่ากองทุนอื่น จึงใช้ค่าล่าสุดของแต่ละกองทุน
+    for d in range(0, 14):
+        if have >= NAV_SNAP_DAYS:
+            break
         day = (today - timedelta(days=d)).isoformat()
-        got, pids = {}, {}
+        n0 = len(nav)
         try:
             for items in pages(NAV_PATH, {"start_nav_date": day, "end_nav_date": day}):
                 for x in items:
                     k = str(x.get("fund_class_name") or "").strip().upper()
                     v = x.get("last_val")
                     if k and isinstance(v, (int, float)) and v > 0:
-                        got[k] = round(float(v), 4)
-                        if x.get("proj_id"):
-                            pids[k] = x["proj_id"]
+                        if k not in nav:
+                            nav[k] = round(float(v), 4)
+                            navd[k] = day
+                        if x.get("proj_id") and k not in pid_of:
+                            pid_of[k] = x["proj_id"]
         except Exception as e:
             print("ข้ามวันที่", day, e)
-            got, pids = {}, {}
-        if got:
-            nav, nav_date, pid_of = got, day, pids
-            break
+            continue
+        if len(nav) > n0:
+            have += 1
+            if not nav_date:
+                nav_date = day
     if not nav:
-        sys.exit("ไม่พบข้อมูล NAV ใน 8 วันล่าสุด")
+        sys.exit("ไม่พบข้อมูล NAV ใน 14 วันล่าสุด")
     since = (today - timedelta(days=800)).isoformat()
     div = {}
     try:
@@ -139,10 +147,18 @@ def main():
     try:
         for ln in open(FUNDS_FILE, encoding="utf-8"):
             k = ln.split("#")[0].strip().upper()
-            if k and k in nav and k not in listed:
-                listed.append(k)
+            if not k:
+                continue
+            if k in nav:
+                if k not in listed:
+                    listed.append(k)
+            else:
+                # ชื่อใน funds.txt ไม่ตรงกับชื่อชนิดหน่วยลงทุนของ ก.ล.ต. แสดงชื่อใกล้เคียงให้เลือกแก้
+                head = re.split(r"[(\-]", k)[0][:6]
+                near = sorted(n for n in nav if head and head in n)[:10]
+                print("ไม่พบชื่อ", k, "ใน ก.ล.ต. · ชื่อใกล้เคียง:", ", ".join(near) or "-")
     except OSError:
-        pass
+        print("ไม่พบไฟล์", FUNDS_FILE)
     sett, fee, fees, info = {}, {}, {}, {}
     os.makedirs(NAV_DIR, exist_ok=True)
     for k in listed:
@@ -224,7 +240,7 @@ def main():
                 json.dump({"d": ds, "v": [pts[d] for d in ds]}, f, separators=(",", ":"))
         time.sleep(0.2)
     out = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
-           "navDate": nav_date, "nav": nav, "div": div, "set": sett, "fee": fee, "fees": fees, "info": info, "listed": listed}
+           "navDate": nav_date, "nav": nav, "navd": navd, "div": div, "set": sett, "fee": fee, "fees": fees, "info": info, "listed": listed}
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     print("NAV", len(nav), "กองทุน วันที่", nav_date, "· ปันผล", sum(len(v) for v in div.values()), "รายการ · T+n", len(sett), "กองทุน")
