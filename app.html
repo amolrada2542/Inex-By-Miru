@@ -2135,7 +2135,7 @@ try{let ok=0;const bad=[],rows=[];for(const h of L){const k=String(h.sym).trim()
 rows.sort((a,b)=>a.sym<b.sym?-1:a.sym>b.sym?1:a.pd<b.pd?-1:1);await divSave(rows);await loadHold();await loadDiv();
 say(t("อัปเดต NAV กองทุนแล้ว "+ok+" รายการ (ข้อมูล ณ วันที่ "+(j.navDate||"-")+")","Updated "+ok+" fund NAVs (as of "+(j.navDate||"-")+")")+(bad.length?t(" · ไม่พบ: "," · not found: ")+bad.join(", ")+t(" (กรอก NAV เองได้)"," (enter manually)"):"")+(rows.length?t(" · ปันผล "+rows.length+" รายการ"," · "+rows.length+" dividends"):""));render()}
 catch(e){say(t("อัปเดตกองทุนไม่สำเร็จ ","Could not update funds ")+((e&&e.message)||""));const b2=$("sec_b");if(b2)b2.disabled=false}return true}
-async function secFetch(){const say=m=>{_invMsg=m;const e=$("inv_o");if(e)e.textContent=m},key=secKey();if(await pubFund())return;if(!key){secKeyUI();return}
+async function secFetch(){const say=m=>{_invMsg=m;const e=$("inv_o");if(e)e.textContent=m},key=secKey();if(await pubFund())return;if(!key){say(t("ข้อมูลกองทุนยังไม่พร้อม ผู้ดูแลต้องรันการอัปเดตข้อมูลบน GitHub ก่อน แล้วลองใหม่","Fund data is not ready yet. The admin needs to run the GitHub data update first, then try again"));return}
 const L=hld.filter(h=>h.type==="fund"&&h.sym);if(!L.length){say(t("ยังไม่มีกองทุนในพอร์ต","No funds in the portfolio"));return}
 const want=new Map(L.map(h=>[String(h.sym).trim().toUpperCase(),h])),got=new Map(),b=$("sec_b");if(b)b.disabled=true;
 const bk=Date.now()+7*36e5;let pages=0;
