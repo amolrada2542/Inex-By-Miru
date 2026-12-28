@@ -32,6 +32,11 @@ def get(url):
             if e.code == 429 or e.code >= 500:
                 time.sleep(3 * (attempt + 1))
                 continue
+            try:
+                body = e.read().decode("utf-8", "replace")[:400]
+            except Exception:
+                body = ""
+            print("HTTP", e.code, url.split("?")[0], "|", urllib.parse.urlparse(url).query, "|", body)
             raise
         except urllib.error.URLError:
             time.sleep(3 * (attempt + 1))
@@ -95,14 +100,18 @@ def main():
     for d in range(0, 8):
         day = (today - timedelta(days=d)).isoformat()
         got, pids = {}, {}
-        for items in pages(NAV_PATH, {"nav_date_start": day, "nav_date_end": day}):
-            for x in items:
-                k = str(x.get("fund_class_name") or "").strip().upper()
-                v = x.get("last_val")
-                if k and isinstance(v, (int, float)) and v > 0:
-                    got[k] = round(float(v), 4)
-                    if x.get("proj_id"):
-                        pids[k] = x["proj_id"]
+        try:
+            for items in pages(NAV_PATH, {"nav_date_start": day, "nav_date_end": day}):
+                for x in items:
+                    k = str(x.get("fund_class_name") or "").strip().upper()
+                    v = x.get("last_val")
+                    if k and isinstance(v, (int, float)) and v > 0:
+                        got[k] = round(float(v), 4)
+                        if x.get("proj_id"):
+                            pids[k] = x["proj_id"]
+        except Exception as e:
+            print("ข้ามวันที่", day, e)
+            got, pids = {}, {}
         if got:
             nav, nav_date, pid_of = got, day, pids
             break
@@ -110,14 +119,17 @@ def main():
         sys.exit("ไม่พบข้อมูล NAV ใน 8 วันล่าสุด")
     since = (today - timedelta(days=800)).isoformat()
     div = {}
-    for items in pages(DIV_PATH, {}):
-        for x in items:
-            k = str(x.get("class_abbr_name") or "").strip().upper()
-            v = x.get("dividend_value")
-            pd = str(x.get("dividend_date") or "")[:10]
-            bc = str(x.get("book_close_date") or "")[:10]
-            if k and pd >= since and isinstance(v, (int, float)) and v > 0:
-                div.setdefault(k, []).append([bc, pd, round(float(v), 6)])
+    try:
+        for items in pages(DIV_PATH, {}):
+            for x in items:
+                k = str(x.get("class_abbr_name") or "").strip().upper()
+                v = x.get("dividend_value")
+                pd = str(x.get("dividend_date") or "")[:10]
+                bc = str(x.get("book_close_date") or "")[:10]
+                if k and pd >= since and isinstance(v, (int, float)) and v > 0:
+                    div.setdefault(k, []).append([bc, pd, round(float(v), 6)])
+    except Exception as e:
+        print("ข้ามข้อมูลปันผล:", e)
     for k in div:
         div[k].sort(key=lambda r: r[1])
     # รายชื่อกองทุนที่ต้องการข้อมูลละเอียดและกราฟ (ไฟล์ funds.txt บรรทัดละ 1 ชนิดหน่วยลงทุน)
