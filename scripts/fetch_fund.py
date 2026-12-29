@@ -22,7 +22,7 @@ NAV_DIR = os.environ.get("NAV_DIR", "nav")
 DIV_PATH = os.environ.get("DIV_PATH", "/v2/fund/daily-info/dividend-history")
 MAX_PAGES = 600
 NAV_SNAP_DAYS = int(os.environ.get("NAV_SNAP_DAYS") or 4)  # จำนวนวันทำการที่นำมารวม
-NAV_DAYS = int(os.environ.get("NAV_DAYS") or 190)  # กราฟย้อนหลังประมาณ 6 เดือน
+NAV_DAYS = int(os.environ.get("NAV_DAYS") or 1100)  # กราฟย้อนหลังประมาณ 3 ปี
 OUT = os.environ.get("OUT", "fund-data.json")
 
 
@@ -324,14 +324,20 @@ def main():
         if row:
             info[k] = row
         # NAV ย้อนหลัง 3 ปี
-        since3 = (today - timedelta(days=NAV_DAYS)).isoformat()
         pts = {}
-        for x in safe(NAV_PATH, {"proj_id": pid, "start_nav_date": since3, "end_nav_date": today.isoformat()}):
-            if str(x.get("fund_class_name") or "").strip().upper() != cls_of.get(k, k):
-                continue
-            v, d = x.get("last_val"), str(x.get("nav_date") or "")[:10]
-            if d and isinstance(v, (int, float)) and v > 0:
-                pts[d] = round(float(v), 4)
+        # แบ่งดึงทีละไม่เกิน 365 วัน เผื่อ API จำกัดช่วงวันที่ต่อครั้ง
+        end_d = today
+        start_all = today - timedelta(days=NAV_DAYS)
+        while end_d >= start_all:
+            st_d = max(start_all, end_d - timedelta(days=364))
+            for x in safe(NAV_PATH, {"proj_id": pid, "start_nav_date": st_d.isoformat(), "end_nav_date": end_d.isoformat()}):
+                if str(x.get("fund_class_name") or "").strip().upper() != cls_of.get(k, k):
+                    continue
+                v, d = x.get("last_val"), str(x.get("nav_date") or "")[:10]
+                if d and isinstance(v, (int, float)) and v > 0:
+                    pts[d] = round(float(v), 4)
+            end_d = st_d - timedelta(days=1)
+            time.sleep(0.2)
         if pts:
             ds = sorted(pts)
             with open(os.path.join(NAV_DIR, safe_name(k) + ".json"), "w", encoding="utf-8") as f:
