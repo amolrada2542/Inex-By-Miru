@@ -15,6 +15,8 @@ RISK_PATH = os.environ.get("RISK_PATH", "")
 SPEC_PATH = os.environ.get("SPEC_PATH") or "/v2/fund/general-info/specifications"
 ALLOC_PATH = os.environ.get("ALLOC_PATH", "")
 TOP_PATH = os.environ.get("TOP_PATH", "")
+PROFILE_PATH = os.environ.get("PROFILE_PATH", "/v2/fund/general-info/profiles")
+PROFILE_SCAN_PAGES = int(os.environ.get("PROFILE_SCAN_PAGES") or 150)  # จำนวนหน้าสูงสุดที่ไล่หาชื่อกองทุนในทะเบียน
 FUNDS_FILE = os.environ.get("FUNDS_FILE", "funds.txt")
 NAV_DIR = os.environ.get("NAV_DIR", "nav")
 DIV_PATH = os.environ.get("DIV_PATH", "/v2/fund/daily-info/dividend-history")
@@ -95,11 +97,44 @@ def latest(items):
     return [x for x in items if str(x.get("start_date") or "") == m]
 
 
+def up(v):
+    return str(v or "").strip().upper()
+
+
+def plain(h, n=260):
+    t = re.sub(r"<br\s*/?>|</p>", " ", str(h or ""))
+    t = re.sub(r"<[^>]+>", "", t).replace("&nbsp;", " ")
+    t = re.sub(r"\s+", " ", t).strip()
+    return t[:n] + ("…" if len(t) > n else "")
+
+
+def prof_page(params):
+    """อ่านหน้าแรกของทะเบียนกองทุน (profiles) ตามตัวกรองที่ส่งไป"""
+    try:
+        j = get(BASE + PROFILE_PATH + "?" + urllib.parse.urlencode(dict(params, page_size=100)))
+        return j.get("items") or []
+    except Exception as e:
+        print("ข้ามทะเบียนกองทุน", params, e)
+        return []
+
+
+def prof_info(x):
+    co = re.sub(r"^บริษัทหลักทรัพย์จัดการกองทุน\s*|\s*จำกัด(\s*\(มหาชน\))?$", "", str(x.get("comp_name_th") or "")).strip()
+    row = {"name": x.get("proj_name_th"), "nameEn": x.get("proj_name_en"), "co": co, "cat": x.get("policy_desc"),
+           "coEn": re.sub(r"\s*((PUBLIC )?COMPANY LIMITED|LIMITED|LTD\.?)\s*$", "", str(x.get("comp_name_en") or ""), flags=re.I).title().strip(),
+           "fx": x.get("exchange_rate_protection_policy"), "st": x.get("fund_status"),
+           "sec": x.get("fund_class_tax_incentive_type"), "pol": plain(x.get("investment_policy_desc"))}
+    if x.get("feederfund_master_fund"):
+        row["feed"] = [x.get("feederfund_master_fund"), x.get("feederfund_country")]
+    return {a: b for a, b in row.items() if b not in (None, "", [])}
+
+
 def main():
     if not KEY:
         sys.exit("ไม่พบ SEC_KEY")
     today = datetime.now(timezone(timedelta(hours=7))).date()
     nav, navd, nav_date, pid_of = {}, {}, "", {}
+    abbr_of, cls_of, prof, shown_keys, scanned = {}, {}, {}, [], []
     have = 0
     # รวม NAV หลายวัน: กองทุนต่างประเทศประกาศช้ากว่ากองทุนอื่น จึงใช้ค่าล่าสุดของแต่ละกองทุน
     for d in range(0, 14):
@@ -118,6 +153,14 @@ def main():
                             navd[k] = day
                         if x.get("proj_id") and k not in pid_of:
                             pid_of[k] = x["proj_id"]
+                    if k and isinstance(v, (int, float)) and v > 0:
+                        for ak in ("class_abbr_name", "proj_abbr_name"):
+                            ab = up(x.get(ak))
+                            if ab and ab not in abbr_of:
+                                abbr_of[ab] = (x.get("proj_id"), k, round(float(v), 4), day)
+                    if not shown_keys:
+                        shown_keys.append(1)
+                        print("ฟิลด์ในข้อมูล NAV:", ", ".join(sorted(x.keys())))
         except Exception as e:
             print("ข้ามวันที่", day, e)
             continue
@@ -143,12 +186,62 @@ def main():
     for k in div:
         div[k].sort(key=lambda r: r[1])
     # รายชื่อกองทุนที่ต้องการข้อมูลละเอียดและกราฟ (ไฟล์ funds.txt บรรทัดละ 1 ชนิดหน่วยลงทุน)
+    def resolve(k):
+        """หาชื่อที่ไม่ตรงกับชนิดหน่วยลงทุน: ลองชื่อย่อใน NAV แล้วค่อยค้นทะเบียนกองทุน"""
+        if k in abbr_of:
+            pid, cls, v, day = abbr_of[k]
+            nav[k], navd[k], cls_of[k] = v, day, cls
+            if pid:
+                pid_of[k] = pid
+            print("พบ", k, "จากชื่อย่อ · ชนิดหน่วย", cls)
+            return True
+        rows = [x for x in prof_page({"proj_abbr_name": k}) if k in (up(x.get("proj_abbr_name")), up(x.get("fund_class_name")))]
+        if not rows and PROFILE_SCAN_PAGES > 0:
+            if not scanned:
+                print("ไล่ค้นทะเบียนกองทุนทั้งหมด (อาจใช้เวลาหลายนาที)")
+                try:
+                    n = 0
+                    for items in pages(PROFILE_PATH, {}):
+                        scanned.extend(items)
+                        n += 1
+                        if n >= PROFILE_SCAN_PAGES:
+                            break
+                except Exception as e:
+                    print("หยุดไล่ทะเบียน:", e)
+            rows = [x for x in scanned if k in (up(x.get("proj_abbr_name")), up(x.get("fund_class_name")))]
+        rows = [x for x in rows if x.get("proj_id")]
+        if not rows:
+            return False
+        rows.sort(key=lambda x: (x.get("fund_status") != "Registered", str(x.get("fund_class_name")).lower() != "main"))
+        x = rows[0]
+        pid = x["proj_id"]
+        classes = sorted({up(r.get("fund_class_name")) for r in rows if r.get("proj_id") == pid})
+        cls = "MAIN" if "MAIN" in classes else (k if k in classes else classes[0])
+        x = next((r for r in rows if r.get("proj_id") == pid and up(r.get("fund_class_name")) == cls), x)
+        if len(classes) > 1:
+            print(k, "มีหลายชนิดหน่วยลงทุน:", ", ".join(classes), "· ใช้", cls, "(ถ้าต้องการชนิดอื่น ให้ใส่ชื่อชนิดหน่วยนั้นใน funds.txt)")
+        since14 = (today - timedelta(days=14)).isoformat()
+        best = None
+        for y in safe(NAV_PATH, {"proj_id": pid, "start_nav_date": since14, "end_nav_date": today.isoformat()}):
+            d, v = str(y.get("nav_date") or "")[:10], y.get("last_val")
+            if up(y.get("fund_class_name")) in (cls, k) and isinstance(v, (int, float)) and v > 0 and (best is None or d > best[0]):
+                best = (d, round(float(v), 4))
+        if not best:
+            print("พบ", k, "ในทะเบียน (", x.get("proj_name_th"), ") แต่ยังไม่มี NAV ย้อนหลัง 14 วัน · สถานะ", x.get("fund_status"))
+            return False
+        nav[k], navd[k], pid_of[k], cls_of[k] = best[1], best[0], pid, cls
+        prof[k] = prof_info(x)
+        print("พบ", k, "ในทะเบียน ·", x.get("proj_name_th"), "· ชนิดหน่วย", cls)
+        return True
+
     listed = []
     try:
         for ln in open(FUNDS_FILE, encoding="utf-8"):
             k = ln.split("#")[0].strip().upper()
             if not k:
                 continue
+            if k not in nav:
+                resolve(k)
             if k in nav:
                 if k not in listed:
                     listed.append(k)
@@ -168,7 +261,7 @@ def main():
         # ระยะเวลารับเงินขายคืน (T+n) ใช้ช่วงล่าสุด
         best = None
         for x in safe(SET_PATH, {"proj_id": pid}):
-            if x.get("type") != "redemption" or str(x.get("fund_class_name") or "").strip().upper() != k:
+            if x.get("type") != "redemption" or str(x.get("fund_class_name") or "").strip().upper() != cls_of.get(k, k):
                 continue
             m = re.match(r"\s*T\s*\+\s*(\d+)", str(x.get("settlement_period") or ""))
             sd = str(x.get("start_date") or "")
@@ -179,7 +272,7 @@ def main():
         # ค่าธรรมเนียมรวมต่อปี
         tot = mg = None
         for x in safe(FEE_PATH, {"proj_id": pid}):
-            if str(x.get("fund_class_name") or "").strip().upper() != k or not isinstance(x.get("rate"), (int, float)):
+            if str(x.get("fund_class_name") or "").strip().upper() != cls_of.get(k, k) or not isinstance(x.get("rate"), (int, float)):
                 continue
             d = str(x.get("fee_type_desc") or "")
             if "Total Fee" in d:
@@ -193,7 +286,7 @@ def main():
         # ค่าธรรมเนียมจากหนังสือชี้ชวน: ใช้แถวที่ start_date ล่าสุดของแต่ละประเภท
         lt = {}
         for x in safe(FEE2_PATH, {"proj_id": pid}):
-            if str(x.get("fund_class_name") or "").strip().upper() != k or not isinstance(x.get("rate"), (int, float)):
+            if str(x.get("fund_class_name") or "").strip().upper() != cls_of.get(k, k) or not isinstance(x.get("rate"), (int, float)):
                 continue
             d = str(x.get("fee_type_desc") or "")
             key = "y" if "Total Fee" in d else "f" if "Front-end" in d else "b" if "Back-end" in d else ""
@@ -204,14 +297,19 @@ def main():
                 lt[key] = (sd, val)
         if lt:
             fees[k] = {a: round(v[1], 4) for a, v in lt.items()}
-        row = {}
+        row = dict(prof.get(k) or {})
+        if not row:
+            ps = [x for x in prof_page({"proj_id": pid}) if x.get("proj_id") == pid]
+            ps.sort(key=lambda x: str(x.get("fund_class_name") or "").strip().upper() != cls_of.get(k, k))
+            if ps:
+                row = prof_info(ps[0])
         if RISK_PATH:
             r = latest(safe(RISK_PATH, {"proj_id": pid}))
             if r:
                 row["risk"] = str(r[0].get("risk_spectrum") or "")
         if SPEC_PATH:
             sp = sorted({str(x.get("spec_code")) for x in safe(SPEC_PATH, {"proj_id": pid})
-                         if str(x.get("fund_class_name") or "").strip().upper() in (k, "MAIN")})
+                         if str(x.get("fund_class_name") or "").strip().upper() in (cls_of.get(k, k), "MAIN")})
             if sp:
                 row["spec"] = sp
         if ALLOC_PATH:
@@ -229,7 +327,7 @@ def main():
         since3 = (today - timedelta(days=NAV_DAYS)).isoformat()
         pts = {}
         for x in safe(NAV_PATH, {"proj_id": pid, "start_nav_date": since3, "end_nav_date": today.isoformat()}):
-            if str(x.get("fund_class_name") or "").strip().upper() != k:
+            if str(x.get("fund_class_name") or "").strip().upper() != cls_of.get(k, k):
                 continue
             v, d = x.get("last_val"), str(x.get("nav_date") or "")[:10]
             if d and isinstance(v, (int, float)) and v > 0:
