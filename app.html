@@ -1884,10 +1884,10 @@ let _ptrBusy=0,_hid=0;
 function ptrMsg(m,ok){let e=$("ptr");if(!e){e=document.createElement("div");e.id="ptr";document.body.appendChild(e)}e.className="ptr show"+(ok?" ok":"");e.textContent=m;clearTimeout(e._t);if(ok!==undefined&&ok!==null&&ok!=="hold")e._t=setTimeout(()=>e.classList.remove("show"),1800)}
 async function syRefresh(manual){if(_ptrBusy)return;if(!SY.sid){if(manual)ptrMsg(t("ยังไม่ได้เชื่อม Google Sheet","Google Sheet is not connected"),1);return}
 _ptrBusy=1;if(manual)ptrMsg(t("กำลังดึงข้อมูลล่าสุด…","Refreshing…"),"hold");try{await syFlush();await syStart();await load();if(manual)ptrMsg(SY.st==="err"?t("ดึงข้อมูลไม่สำเร็จ","Refresh failed"):t("อัปเดตข้อมูลล่าสุดแล้ว","Up to date"),1)}catch(e){if(manual)ptrMsg(t("ดึงข้อมูลไม่สำเร็จ","Refresh failed"),1)}_ptrBusy=0}
-(function(){let y0=0,dy=0,on=0;const sc=()=>$("sc");
+(function(){let y0=0,dy=0,on=0;const sc=()=>$("sc"),hide=()=>{if(_ptrBusy)return;const e=$("ptr");if(e){clearTimeout(e._t);e.classList.remove("show")}};
 document.addEventListener("touchstart",e=>{const c=sc();if(!c||e.touches.length!==1||c.scrollTop>0||document.querySelector(".mod,#fsd,#syrs")){on=0;return}on=1;y0=e.touches[0].clientY;dy=0},{passive:true});
-document.addEventListener("touchmove",e=>{if(!on)return;dy=e.touches[0].clientY-y0;if(dy<0){on=0;return}if(sc().scrollTop>0){on=0;return}if(dy>12)ptrMsg(dy>80?t("ปล่อยเพื่อรีเฟรช","Release to refresh"):t("ดึงลงเพื่อรีเฟรช","Pull down to refresh"),"hold")},{passive:true});
-document.addEventListener("touchend",()=>{if(!on)return;on=0;if(dy>80)syRefresh(true);else{const e=$("ptr");if(e)e.classList.remove("show")}dy=0},{passive:true});
+document.addEventListener("touchmove",e=>{if(!on)return;dy=e.touches[0].clientY-y0;if(dy<0||sc().scrollTop>0){on=0;hide();return}if(dy>12){ptrMsg(dy>80?t("ปล่อยเพื่อรีเฟรช","Release to refresh"):t("ดึงลงเพื่อรีเฟรช","Pull down to refresh"),"hold");const p=$("ptr");if(p){clearTimeout(p._t);p._t=setTimeout(hide,2000)}}},{passive:true});
+document.addEventListener("touchend",()=>{const w=on&&dy>80;on=0;dy=0;if(w)syRefresh(true);else hide()},{passive:true});document.addEventListener("touchcancel",()=>{on=0;dy=0;hide()},{passive:true});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){_hid=Date.now()}else if(_hid&&Date.now()-_hid>30000){_hid=0;syRefresh(false)}})})();
 (async()=>{render();await localInit();await syStart();load();if(window.STANDALONE)gAuto()})();
 
